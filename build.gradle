@@ -1,0 +1,75 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.0.0-SNAPSHOT'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    sourceCompatibility = '24'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spring.io/snapshot' }
+}
+
+sourceSets {
+    test {
+        java {
+            srcDirs = ['src/test/java']
+        }
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'com.h2database:h2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine'
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// Обновленная задача для инициализации тестовых данных
+task runTestDataInitializer(type: Exec) {
+    dependsOn bootRun
+    commandLine 'curl', '-X', 'POST', 
+                'http://localhost:8080/messages',
+                '-H', 'Content-Type: application/json',
+                '-d', '{"content": "Test message from Gradle task", "username": "gradle-user"}'
+    
+    doFirst {
+        println "Initializing test data..."
+        Thread.sleep(5000)
+    }
+    
+    doLast {
+        println "Test data initialization completed!"
+    }
+}
+
+// Задача для Docker сборки
+task buildDockerImage(type: Exec) {
+    commandLine 'docker', 'build', '-t', 'hello-spring-app', '.'
+    
+    doFirst {
+        println "Building Docker image..."
+    }
+    
+    doLast {
+        println "Docker image built successfully!"
+    }
+}
